@@ -1,0 +1,58 @@
+[package]
+name = "vk-bitfold"
+description = "Unfold embedded streams for deduplication and rebuild files bit for bit"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99.1"
+license = "Apache-2.0"
+repository = "https://github.com/virtkit-dev/bitfold"
+authors = ["Vincent Vanackere <vvanackere@wallix.com>"]
+keywords = ["deduplication", "compression", "reproducible", "zstd", "deflate"]
+categories = ["compression", "filesystem"]
+# preflate-rs uses a pinned Git revision.
+publish = false
+
+[lib]
+name = "vk_bitfold"
+
+[[bin]]
+name = "bitfold"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+fastcdc = "5"
+# Pin preflate-rs 0.8 for verified DEFLATE corrections without the cabac dependency.
+preflate-rs = { git = "https://github.com/microsoft/preflate-rs", rev = "4c1c8332eac4dd2b19fbd083907cab080cb017de" }
+rmp-serde = "1"
+serde = { version = "1", features = ["derive"] }
+serde_bytes = "0.11"
+sha2 = "0.11"
+# Decode zstd frames and try direct profiles with the version zstd-reflate uses.
+zstd-codec = "=0.11.5"
+# Match single-threaded and multithreaded xz block layouts with liblzma.
+liblzma = { version = "0.4", features = ["static", "parallel"], optional = true }
+# Rebuild frames no zstd-codec profile writes, libzstd's among them, from Rust
+# predictors and corrections.
+zstd-reflate = { version = "=0.1.1", default-features = false, optional = true }
+# Decode VMDK grains. The Rust encoder in src/zlib.rs recompresses them.
+flate2 = "1"
+
+[features]
+default = ["liblzma", "reflate"]
+liblzma = ["dep:liblzma"]
+reflate = ["dep:zstd-reflate"]
+
+[dev-dependencies]
+# zlib itself, which src/zlib.rs is checked against.
+libz-sys = { version = "1.1", features = ["static"] }
+# libzstd writes the frames tests rebuild, as dpkg-deb does.
+zstd = { version = "0.14.4", features = ["zstdmt"] }
+
+# Tests recompress whole disk images (zlib grains, filesystem walks); unoptimized they
+# take minutes.
+[profile.test]
+opt-level = 3
+
+[profile.dev.package."*"]
+opt-level = 3

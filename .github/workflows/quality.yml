@@ -1,0 +1,64 @@
+name: Quality
+
+# The build, test, lint and MSRV checks, with and without the C libraries, called by
+# ci.yml and by release.yml before promotion.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    name: Build and test (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-26.04, ubuntu-26.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Rust
+        run: rustup toolchain install stable --profile minimal
+      - name: Build
+        run: cargo +stable build --locked --all-targets --release
+      - name: Test
+        run: cargo +stable test --locked --release
+      # Without liblzma and zstd-reflate.
+      - name: Test without default features
+        run: cargo +stable test --locked --release --no-default-features
+      # Build the docs once for the docs.rs target.
+      - name: Build docs
+        if: matrix.runner == 'ubuntu-26.04'
+        run: cargo +stable doc --locked --no-deps
+        env:
+          RUSTDOCFLAGS: -D warnings
+
+  lint:
+    name: Format and clippy
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Rust
+        run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
+      - name: Format
+        run: cargo +stable fmt --all -- --check
+      - name: Clippy
+        run: cargo +stable clippy --locked --all-targets -- -D warnings
+      - name: Clippy without default features
+        run: cargo +stable clippy --locked --all-targets --no-default-features -- -D warnings
+
+  msrv:
+    name: MSRV (1.99.1)
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Rust 1.99.1
+        run: rustup toolchain install 1.99.1 --profile minimal
+      - name: Build
+        run: cargo +1.99.1 build --locked --lib
+      - name: Build without default features
+        run: cargo +1.99.1 build --locked --lib --no-default-features

@@ -1,0 +1,21 @@
+name: CI
+
+# quality.yml holds the checks; release.yml runs them on pushes to `release`.
+on:
+  push:
+    branches-ignore: [release]
+    tags: ['**']
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * 0'
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  quality:
+    uses: ./.github/workflows/quality.yml

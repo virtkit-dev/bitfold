@@ -1,0 +1,9 @@
+bitfold
+Copyright © 2026 Vincent Vanackere and WALLIX
+
+This product includes software developed at WALLIX (https://www.wallix.com/).
+
+This product includes an altered version of zlib (https://zlib.net/) translated
+to Rust in src/zlib.rs.
+Copyright (C) 1995-2024 Jean-loup Gailly and Mark Adler
+The zlib license is reproduced in src/zlib.rs.
